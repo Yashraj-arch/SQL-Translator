@@ -1,0 +1,88 @@
+# Changelog & Audit Log
+
+All notable changes to **SQL Translator (`sqltranslator`)** are recorded here chronologically (newest first) in accordance with the Mandatory Change Audit & Verification protocol.
+
+## [2026-12-09 16:39:46 +05:30] - Build Phase 1 Core Backend MVP & Test Suite
+- **Objective / User Request**: Implement Phase 1 core backend MVP in the workspace root (`c:\Users\nimba\AI projects\SQL Translator\`) following the `sqltranslator/` project tree across all four SQL Mentor layers (`explain`, `diagnose`, `optimize`, `levelup`).
+- **Category**: Backend
+- **Summary of Changes**: Implemented configuration, bearer authentication, domain exceptions, Pydantic request/response schemas, swappable Groq LLM provider, `sqlglot` AST parser/complexity scorer/dialect transpiler/anti-pattern catalog, SQLAlchemy schema inspector/EXPLAIN runner/result-set diff checker, Chroma vectorstore helpers, Celery worker tasks, full LangGraph state machine with verification retry loop, FastAPI application with `/health`, `/auth/verify`, `/explain`, `/diagnose`, `/optimize`, `/levelup` endpoints, and unit/integration tests.
+- **Files Affected**:
+  - `[CREATED]` requirements.txt -> Declared Python backend dependencies (`fastapi`, `langgraph`, `langchain-groq`, `sqlglot`, `sqlalchemy`, `pymysql`, `chromadb`, `celery`, `redis`, `pytest`).
+  - `[CREATED]` .env.example -> Added template environment configuration variables without real secrets.
+  - `[CREATED]` .gitignore -> Added ignores for `.venv/`, `.env`, caches, `chroma_data/`, and frontend build artifacts.
+  - `[CREATED]` app/__init__.py -> Initialized application package.
+  - `[CREATED]` app/config.py -> Implemented `Settings` via `pydantic-settings` and `get_settings()`.
+  - `[CREATED]` app/dependencies.py -> Added FastAPI dependency providers for settings, LLM provider, and injectable DB engine.
+  - `[CREATED]` app/main.py -> Created FastAPI app factory, CORS middleware, domain exception handler, and `/health` endpoint.
+  - `[CREATED]` app/core/__init__.py -> Initialized core package.
+  - `[CREATED]` app/core/exceptions.py -> Added domain exceptions (`SQLMentorError`, `SQLParseError`, `UnsafeQueryError`, `DatabaseConnectionError`, `LLMProviderError`, `VerificationError`).
+  - `[CREATED]` app/core/security.py -> Implemented `HTTPBearer` constant-time token verification (`verify_bearer_token`).
+  - `[CREATED]` app/models/__init__.py -> Initialized models package.
+  - `[CREATED]` app/models/schemas.py -> Added input request schemas and shared AST/EXPLAIN/complexity/pattern/diff models.
+  - `[CREATED]` app/models/responses.py -> Added structured API response models for all endpoints.
+  - `[CREATED]` app/llm/__init__.py -> Initialized LLM package.
+  - `[CREATED]` app/llm/provider.py -> Defined abstract `LLMProvider` contract and JSON extraction helper.
+  - `[CREATED]` app/llm/groq_client.py -> Implemented `GroqLLMProvider` wrapping `ChatGroq`.
+  - `[CREATED]` app/sql/__init__.py -> Initialized SQL analysis package.
+  - `[CREATED]` app/sql/dialect.py -> Implemented dialect alias normalization and `sqlglot` cross-dialect transpilation.
+  - `[CREATED]` app/sql/parser.py -> Implemented single-statement AST parsing (`analyze_sql`) and read-only safety guard (`ensure_read_only`).
+  - `[CREATED]` app/sql/complexity.py -> Implemented deterministic AST-based 0-10 SQL complexity scoring (`compute_complexity_metrics`).
+  - `[CREATED]` app/sql/patterns/__init__.py -> Initialized SQL patterns package.
+  - `[CREATED]` app/sql/patterns/known_patterns.json -> Defined curated SQL anti-pattern catalog.
+  - `[CREATED]` app/sql/patterns/library.py -> Implemented AST anti-pattern detector (`detect_sql_patterns`).
+  - `[CREATED]` app/db/__init__.py -> Initialized database package.
+  - `[CREATED]` app/db/connection.py -> Added SQLAlchemy engine factory, connection context manager, and ping helper.
+  - `[CREATED]` app/db/inspector.py -> Implemented SQLAlchemy `Inspector` metadata extraction (`fetch_schema_metadata`).
+  - `[CREATED]` app/db/explain_runner.py -> Implemented live `EXPLAIN` execution and plan normalization across MySQL and SQLite.
+  - `[CREATED]` app/db/result_diff.py -> Implemented bounded read-only result-set multiset equivalence checker (`compare_query_results`).
+  - `[CREATED]` app/vectorstore/__init__.py -> Initialized vectorstore package.
+  - `[CREATED]` app/vectorstore/chroma_client.py -> Added lazy persistent `ChromaStore` client wrapper.
+  - `[CREATED]` app/vectorstore/schema_embeddings.py -> Implemented schema metadata and anti-pattern upsert helpers for Chroma RAG.
+  - `[CREATED]` app/workers/__init__.py -> Initialized Celery workers package.
+  - `[CREATED]` app/workers/celery_app.py -> Configured Celery application backed by Redis.
+  - `[CREATED]` app/workers/tasks.py -> Added asynchronous `optimize_query_async` Celery task.
+  - `[CREATED]` app/agent/__init__.py -> Initialized agent package.
+  - `[CREATED]` app/agent/state.py -> Defined `SQLAgentState` TypedDict shared across LangGraph nodes.
+  - `[CREATED]` app/agent/prompts/explain_prompt.py -> Added Layer 1 explanation prompt templates.
+  - `[CREATED]` app/agent/prompts/diagnose_prompt.py -> Added Layer 2 live diagnostic prompt templates.
+  - `[CREATED]` app/agent/prompts/rewrite_prompt.py -> Added Layer 3 optimization rewrite prompt templates.
+  - `[CREATED]` app/agent/prompts/levelup_prompt.py -> Added Layer 4 senior mentorship prompt templates.
+  - `[CREATED]` app/agent/nodes/__init__.py -> Initialized LangGraph nodes package.
+  - `[CREATED]` app/agent/nodes/parse_query.py -> Implemented AST parsing node.
+  - `[CREATED]` app/agent/nodes/compute_complexity.py -> Implemented complexity scoring node.
+  - `[CREATED]` app/agent/nodes/detect_patterns.py -> Implemented anti-pattern detection node.
+  - `[CREATED]` app/agent/nodes/fetch_schema.py -> Implemented live schema inspection node.
+  - `[CREATED]` app/agent/nodes/run_explain.py -> Implemented live `EXPLAIN` node.
+  - `[CREATED]` app/agent/nodes/generate_explain_output.py -> Implemented Layer 1 & Layer 2 LLM synthesis node.
+  - `[CREATED]` app/agent/nodes/generate_rewrite.py -> Implemented Layer 3 rewrite generation node.
+  - `[CREATED]` app/agent/nodes/verify_rewrite.py -> Implemented AST, `EXPLAIN`, and result-diff verification node.
+  - `[CREATED]` app/agent/nodes/generate_levelup.py -> Implemented Layer 4 mentorship & dialect translation node.
+  - `[CREATED]` app/agent/graph.py -> Compiled `StateGraph` orchestrating all 4 layers and rewrite retry loop.
+  - `[CREATED]` app/api/__init__.py -> Initialized API routers package.
+  - `[CREATED]` app/api/auth.py -> Added `GET /auth/verify` bearer check route.
+  - `[CREATED]` app/api/explain.py -> Added `POST /explain` endpoint.
+  - `[CREATED]` app/api/diagnose.py -> Added `POST /diagnose` endpoint.
+  - `[CREATED]` app/api/optimize.py -> Added `POST /optimize` endpoint.
+  - `[CREATED]` app/api/levelup.py -> Added `POST /levelup` endpoint.
+  - `[CREATED]` tests/test_parser.py -> Added AST parser, read-only guard, and dialect translation tests.
+  - `[CREATED]` tests/test_complexity.py -> Added SQL complexity scoring tests.
+  - `[CREATED]` tests/test_patterns.py -> Added SQL anti-pattern detection tests.
+  - `[CREATED]` tests/test_explain_runner.py -> Added SQLite schema inspection, `EXPLAIN`, and result-diff integration tests.
+  - `[CREATED]` tests/test_agent_graph.py -> Added LangGraph retry-loop and FastAPI endpoint smoke tests (with mocked LLM and SQLite DB).
+  - `[MODIFIED]` CHANGELOG.md -> Prepended Phase 1 implementation and verification audit record.
+- **Verification & Testing Proof**:
+  - `.\.venv\Scripts\python.exe -m pytest -v`
+  - `13 passed in 1.84s` (Exit Code 0; covers AST parsing, complexity, anti-patterns, SQLite schema/`EXPLAIN`/result-diff, LangGraph rewrite retry loop with deterministic fake LLM, and FastAPI endpoints `/health`, `/auth/verify`, `/explain`, `/diagnose`, `/optimize`, `/levelup`).
+- **Deployment Status**: Local Only
+- **Rollback Safety**: Remove the `app/`, `tests/`, `.venv/`, `requirements.txt`, `.env.example`, and `.gitignore` files created in this phase and revert this top `CHANGELOG.md` entry.
+
+## [2026-12-09 16:38:00 +05:30] - Initialize Project Audit Log
+- **Objective / User Request**: Initialize `CHANGELOG.md` at the project root prior to building Phase 1 of the `sqltranslator` backend MVP.
+- **Category**: Configuration
+- **Summary of Changes**: Created the root `CHANGELOG.md` audit log file following the required chronological schema before creating any application source files.
+- **Files Affected**:
+  - `[CREATED]` CHANGELOG.md -> Initialized mandatory audit log header and baseline entry.
+- **Verification & Testing Proof**:
+  - `Get-ChildItem -Force` -> Exit Code 0 (confirmed clean empty workspace prior to creation); `python --version` -> `Python 3.12.6`.
+- **Deployment Status**: Local Only
+- **Rollback Safety**: Delete `CHANGELOG.md` if reverting repository initialization.

@@ -1,0 +1,58 @@
+[
+  {
+    "pattern_id": "SELECT_STAR",
+    "name": "Wildcard SELECT *",
+    "severity": "warning",
+    "description": "Selecting all columns prevents covering-index optimizations, increases network I/O, and couples callers to table layout changes.",
+    "recommendation": "List only the explicit columns required by the query."
+  },
+  {
+    "pattern_id": "LEADING_WILDCARD_LIKE",
+    "name": "Leading Wildcard in LIKE",
+    "severity": "high",
+    "description": "A LIKE pattern starting with '%' or '_' cannot use a standard B-tree index prefix and triggers a full scan.",
+    "recommendation": "Use a prefix match ('term%'), full-text index (FULLTEXT), or inverted search index where applicable."
+  },
+  {
+    "pattern_id": "NON_SARGABLE_PREDICATE",
+    "name": "Non-SARGable Function on Indexed Column",
+    "severity": "high",
+    "description": "Wrapping a filtered column in a function (e.g., YEAR(created_at), LOWER(email)) prevents MySQL from using an index on that column.",
+    "recommendation": "Rewrite predicates as range comparisons on the raw column or use a generated/functional index."
+  },
+  {
+    "pattern_id": "SUBQUERY_IN_PREDICATE",
+    "name": "IN / Subquery Predicate Nesting",
+    "severity": "warning",
+    "description": "Deeply nested or IN-subquery predicates can force materialized temporary tables or inefficient nested-loop plans on older optimizers.",
+    "recommendation": "Prefer an explicit JOIN or correlated EXISTS when filtering large tables."
+  },
+  {
+    "pattern_id": "CARTESIAN_CROSS_JOIN",
+    "name": "Unconstrained Cross Join",
+    "severity": "critical",
+    "description": "A CROSS JOIN or comma-separated join without an ON/WHERE join predicate multiplies row counts (M x N).",
+    "recommendation": "Add an explicit JOIN ... ON condition unless a Cartesian product is intentionally required."
+  },
+  {
+    "pattern_id": "ORDER_BY_WITHOUT_LIMIT",
+    "name": "Unbounded ORDER BY Sort",
+    "severity": "info",
+    "description": "Sorting an entire result set without LIMIT can trigger expensive filesort or disk temporary sort buffers.",
+    "recommendation": "Add a LIMIT/OFFSET or ensure an index covers the ORDER BY key order."
+  },
+  {
+    "pattern_id": "OR_IN_FILTER",
+    "name": "Disjunctive OR across Columns",
+    "severity": "info",
+    "description": "OR conditions across different columns often inhibit single-index range scans and force index_merge or full scans.",
+    "recommendation": "Evaluate splitting into UNION ALL branches if each branch can use a dedicated index."
+  },
+  {
+    "pattern_id": "SELECT_DISTINCT_WITH_JOIN",
+    "name": "SELECT DISTINCT Masking Join Duplication",
+    "severity": "warning",
+    "description": "Using DISTINCT across joins often hides a one-to-many join fan-out and adds an extra deduplication/sort pass.",
+    "recommendation": "Aggregate or deduplicate the child side before joining, or switch to EXISTS."
+  }
+]

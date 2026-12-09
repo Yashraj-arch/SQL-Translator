@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.env
+chroma_data/
+*.db
+*.sqlite3
+frontend/node_modules/
+frontend/dist/

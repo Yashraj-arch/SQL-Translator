@@ -1,0 +1,1 @@
+"""SQL Translator application package."""
