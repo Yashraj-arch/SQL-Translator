@@ -4,6 +4,7 @@ import {
   verifyAuthToken,
   runTranslate,
   runCoach,
+  runAssistant,
   runExplain,
   runDiagnose,
   runOptimize,
@@ -12,6 +13,7 @@ import {
 import QueryInput from "../components/QueryInput.jsx";
 import TranslatorPanel from "../components/TranslatorPanel.jsx";
 import CoachPanel from "../components/CoachPanel.jsx";
+import AssistantPanel from "../components/AssistantPanel.jsx";
 import ExplainPanel from "../components/ExplainPanel.jsx";
 import DiagnosePanel from "../components/DiagnosePanel.jsx";
 import OptimizePanel from "../components/OptimizePanel.jsx";
@@ -41,6 +43,7 @@ export default function Workspace() {
   const [results, setResults] = useState({
     translate: null,
     coach: null,
+    assistant: null,
     explain: null,
     diagnose: null,
     optimize: null,
@@ -82,6 +85,12 @@ export default function Workspace() {
           dialect,
           include_ast: true,
           include_explain: activeSkill === "advanced" && includeExplain,
+          db_url: dbUrl.trim() || null,
+        });
+      } else if (mode === "assistant") {
+        data = await runAssistant(token, {
+          question: sql,
+          dialect,
           db_url: dbUrl.trim() || null,
         });
       } else if (mode === "explain") {
@@ -200,6 +209,7 @@ export default function Workspace() {
               {[
                 { id: "translate", label: "Mode A: Translate" },
                 { id: "coach", label: "Mode B: Coach" },
+                { id: "assistant", label: "Mode C: DB Assistant" },
                 { id: "explain", label: "1. Explain" },
                 { id: "diagnose", label: "2. Diagnose" },
                 { id: "optimize", label: "3. Optimize" },
@@ -232,6 +242,7 @@ export default function Workspace() {
                 }}
               />
             )}
+            {activeTab === "assistant" && <AssistantPanel data={results.assistant} />}
             {activeTab === "explain" && <ExplainPanel data={results.explain} />}
             {activeTab === "diagnose" && <DiagnosePanel data={results.diagnose} />}
             {activeTab === "optimize" && <OptimizePanel data={results.optimize} />}

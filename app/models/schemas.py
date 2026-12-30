@@ -124,6 +124,34 @@ class CoachRequest(BaseModel):
         return _reject_null_bytes(value)
 
 
+class AssistantRequest(BaseModel):
+    """Mode C request payload for read-only Text-to-SQL database assistant."""
+
+    question: str = Field(
+        ...,
+        min_length=1,
+        max_length=5000,
+        description="Plain-English question to answer from the connected database.",
+    )
+    dialect: SupportedDialect = Field(default="mysql")
+    db_url: str | None = Field(default=None, max_length=512)
+    limit: int = Field(default=100, ge=1, le=500)
+    max_retries: int = Field(default=3, ge=1, le=3)
+
+    @field_validator("question")
+    @classmethod
+    def _validate_question(cls, value: str) -> str:
+        _reject_null_bytes(value)
+        if not value.strip():
+            raise ValueError("Question cannot be whitespace only.")
+        return value
+
+    @field_validator("db_url")
+    @classmethod
+    def _validate_assistant_db_url(cls, value: str | None) -> str | None:
+        return _reject_null_bytes(value)
+
+
 class ParsedSQLInfo(BaseModel):
     """AST-extracted metadata from a SQL statement."""
 

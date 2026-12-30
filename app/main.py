@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import admin, auth, coach, diagnose, explain, levelup, optimize, translate
+from app.api import admin, assistant, auth, coach, diagnose, explain, levelup, optimize, translate
 from app.config import Settings, get_settings
 from app.core.exceptions import SQLMentorError
 from app.core.middleware import (
@@ -63,6 +63,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     application.include_router(admin.router)
     application.include_router(translate.router)
     application.include_router(coach.router)
+    application.include_router(assistant.router)
     application.include_router(explain.router)
     application.include_router(diagnose.router)
     application.include_router(optimize.router)

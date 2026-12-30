@@ -2,6 +2,32 @@
 
 All notable changes to **SQL Translator (`sqltranslator`)** are recorded here chronologically (newest first) in accordance with the Mandatory Change Audit & Verification protocol.
 
+## [2026-12-30 18:57:28 +05:30] - Implement Mode C Safe Read-Only Database Assistant (Text-to-SQL)
+- **Objective / User Request**: Implement Mode C (Read-Only Database Assistant: schema inspection -> Text-to-SQL generation -> `sqlglot` `SELECT`-only & automatic `LIMIT` enforcement -> bounded timeout execution -> DB-error retry loop up to 3 attempts -> tabular results & plain-English answer).
+- **Category**: Backend | Frontend | Database | Security
+- **Summary of Changes**: Added `enforce_select_and_limit()` AST guard blocking DML/DDL and injecting/capping `LIMIT`, built `execute_read_only_query()` with session timeouts and row caps, built the `run_database_assistant()` Text-to-SQL retry loop and answer synthesis, exposed `POST /assistant`, built `AssistantPanel.jsx` displaying the always-visible generated SQL, result table, and plain-English answer, and added `tests/test_assistant.py`.
+- **Files Affected**:
+  - `[CREATED]` app/db/query_executor.py -> Bounded read-only executor with `apply_session_timeout` and `redact_db_secrets`.
+  - `[CREATED]` app/agent/prompts/assistant_prompt.py -> Text-to-SQL generation and answer synthesis prompts.
+  - `[CREATED]` app/agent/nodes/text_to_sql.py -> `run_database_assistant()` loop with schema inspection and max-3 error retries.
+  - `[CREATED]` app/api/assistant.py -> Protected `POST /assistant` endpoint.
+  - `[CREATED]` frontend/src/components/AssistantPanel.jsx -> Mode C UI displaying plain-English answer, verified SQL, schema tables, and tabular rows.
+  - `[CREATED]` tests/test_assistant.py -> Tests for DML/DDL blocking, `LIMIT` enforcement, error-recovery retries, and `/assistant` API.
+  - `[MODIFIED]` app/sql/parser.py -> Added `UNSAFE_SQL_BLOCKED` security logging and `enforce_select_and_limit()`.
+  - `[MODIFIED]` app/models/schemas.py -> Added `AssistantRequest`.
+  - `[MODIFIED]` app/models/responses.py -> Added `AssistantResponse`.
+  - `[MODIFIED]` app/main.py -> Registered `assistant.router`.
+  - `[MODIFIED]` frontend/vite.config.js -> Added `/assistant` dev proxy route.
+  - `[MODIFIED]` frontend/src/api/client.js -> Added `runAssistant()`.
+  - `[MODIFIED]` frontend/src/components/QueryInput.jsx -> Added Mode C sample question preset and `Mode C: DB Assistant` trigger button.
+  - `[MODIFIED]` frontend/src/pages/Workspace.jsx -> Wired `Mode C: DB Assistant` tab and panel.
+  - `[MODIFIED]` CHANGELOG.md -> Prepended Mode C audit record.
+- **Verification & Testing Proof**:
+  - `.\.venv\Scripts\python.exe -m pytest -v` -> `27 passed in 5.48s` (Exit Code 0).
+  - `Push-Location frontend; npm run build; Pop-Location` -> `vite v6.4.6 building for production... built in 2.26s` (Exit Code 0).
+- **Deployment Status**: Local Only
+- **Rollback Safety**: Revert the Mode C commit (`git revert <commit>`) or delete the 6 created Mode C files and restore modified files before committing.
+
 ## [2026-12-30 18:49:08 +05:30] - Implement Mode B Adaptive SQL Coach
 - **Objective / User Request**: Implement Mode B (Adaptive SQL Coach supporting Beginner vs Advanced skill levels, SQL queries or plain-English questions, optional `sqlglot` AST extraction, and Advanced-only live `EXPLAIN` context) across backend, frontend, and tests.
 - **Category**: Backend | Frontend

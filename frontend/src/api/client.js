@@ -44,6 +44,10 @@ export function runCoach(token, payload) {
   return request("/coach", { method: "POST", token, body: payload });
 }
 
+export function runAssistant(token, payload) {
+  return request("/assistant", { method: "POST", token, body: payload });
+}
+
 export function runExplain(token, payload) {
   return request("/explain", { method: "POST", token, body: payload });
 }

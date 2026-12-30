@@ -4,6 +4,7 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.errors import ParseError
 
+from app.core.audit_logger import log_security_event
 from app.core.exceptions import SQLParseError, UnsafeQueryError
 from app.models.schemas import ParsedSQLInfo
 from app.sql.dialect import normalize_dialect
@@ -101,7 +102,41 @@ def analyze_sql(sql: str, dialect: str = "mysql") -> ParsedSQLInfo:
 def ensure_read_only(parsed: ParsedSQLInfo) -> None:
     """Guard live database execution so only read-only queries are executed."""
     if not parsed.is_read_only:
+        log_security_event(
+            event_type="UNSAFE_SQL_BLOCKED",
+            detail=f"Blocked non-read-only SQL statement ({parsed.statement_type}).",
+            severity="HIGH",
+        )
         raise UnsafeQueryError(
             f"Only read-only SELECT/WITH queries are permitted for live database execution "
             f"(received {parsed.statement_type})."
         )
+
+
+def enforce_select_and_limit(
+    sql: str,
+    dialect: str = "mysql",
+    default_limit: int = 100,
+) -> tuple[str, ParsedSQLInfo]:
+    """Verify SQL is a single read-only SELECT/WITH query and inject/cap LIMIT."""
+    parsed = analyze_sql(sql, dialect=dialect)
+    ensure_read_only(parsed)
+
+    ast, norm_dialect = parse_sql_ast(sql, dialect=dialect)
+    capped_limit = max(1, int(default_limit))
+
+    limit_node = ast.args.get("limit")
+    needs_limit_set = limit_node is None
+    if limit_node is not None and isinstance(limit_node, exp.Limit):
+        expr = limit_node.expression
+        if isinstance(expr, exp.Literal) and expr.is_int:
+            if int(expr.this) > capped_limit or int(expr.this) <= 0:
+                needs_limit_set = True
+        else:
+            needs_limit_set = True
+
+    if needs_limit_set and hasattr(ast, "limit"):
+        ast = ast.limit(capped_limit)
+
+    safe_sql = ast.sql(dialect=norm_dialect, pretty=False)
+    return safe_sql, parsed

@@ -7,6 +7,7 @@ import {
   History,
   ArrowLeftRight,
   MessageSquareCode,
+  Database,
 } from "lucide-react";
 
 const SAMPLE_QUERIES = {
@@ -26,6 +27,7 @@ JOIN orders o ON o.user_id = u.id
 WHERE u.id IN (SELECT user_id FROM subscriptions WHERE status = 'active')
 GROUP BY u.id, u.email
 HAVING SUM(o.total) > 100;`,
+  english_question: `Customers who spent over 100 across their orders, sorted by highest spend`,
 };
 
 export default function QueryInput({
@@ -73,6 +75,7 @@ export default function QueryInput({
             <option value="basic">Primary: Clean Indexed Select</option>
             <option value="slow_antipattern">Normal: Anti-Patterns (LIKE / Non-SARGable)</option>
             <option value="advanced_join">Advanced: Multi-Join + IN Subquery</option>
+            <option value="english_question">Mode C: Plain-English DB Question</option>
           </select>
         </div>
       </div>
@@ -208,6 +211,16 @@ export default function QueryInput({
           >
             <MessageSquareCode size={14} />
             {loadingMode === "coach" ? "Coaching..." : "Mode B: Coach"}
+          </button>
+
+          <button
+            type="button"
+            className="btn"
+            disabled={isBusy || !sql.trim()}
+            onClick={() => onRunLayer("assistant")}
+          >
+            <Database size={14} color="#22c55e" />
+            {loadingMode === "assistant" ? "Querying..." : "Mode C: DB Assistant"}
           </button>
 
           <button

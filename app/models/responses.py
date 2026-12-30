@@ -119,6 +119,20 @@ class CoachResponse(BaseModel):
     example_sql: str | None = None
 
 
+class AssistantResponse(BaseModel):
+    """Mode C response: generated safe SQL, tabular rows, and plain-English answer."""
+
+    question: str
+    generated_sql: str
+    columns: list[str] = Field(default_factory=list)
+    rows: list[dict[str, Any]] = Field(default_factory=list)
+    row_count: int = 0
+    truncated: bool = False
+    attempts: int = 1
+    schema_tables: list[str] = Field(default_factory=list)
+    plain_english_answer: str
+
+
 class ErrorResponse(BaseModel):
     """Standard error payload."""
 
