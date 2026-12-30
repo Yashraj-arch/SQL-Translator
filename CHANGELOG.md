@@ -2,6 +2,30 @@
 
 All notable changes to **SQL Translator (`sqltranslator`)** are recorded here chronologically (newest first) in accordance with the Mandatory Change Audit & Verification protocol.
 
+## [2026-12-30 18:49:08 +05:30] - Implement Mode B Adaptive SQL Coach
+- **Objective / User Request**: Implement Mode B (Adaptive SQL Coach supporting Beginner vs Advanced skill levels, SQL queries or plain-English questions, optional `sqlglot` AST extraction, and Advanced-only live `EXPLAIN` context) across backend, frontend, and tests.
+- **Category**: Backend | Frontend
+- **Summary of Changes**: Built skill-level system prompt selection (`beginner` vs `advanced`), `run_sql_coach()` orchestrator gracefully handling both SQL and plain-English questions while restricting live `EXPLAIN` attachment to `advanced` mode, `POST /coach` protected endpoint, `CoachPanel.jsx` with one-click level switching, and unit/API tests in `tests/test_coach.py`.
+- **Files Affected**:
+  - `[CREATED]` app/agent/prompts/coach_prompt.py -> Beginner and Advanced system prompt router and user prompt builder.
+  - `[CREATED]` app/agent/nodes/coach_node.py -> `run_sql_coach()` orchestrator with optional AST and Advanced-only `EXPLAIN`.
+  - `[CREATED]` app/api/coach.py -> Protected `POST /coach` endpoint.
+  - `[CREATED]` frontend/src/components/CoachPanel.jsx -> Mode B UI with Beginner/Advanced re-ask toggle, AST/EXPLAIN cards, and example SQL copy.
+  - `[CREATED]` tests/test_coach.py -> Tests for Beginner question handling, Advanced `EXPLAIN` attachment, and `/coach` API route.
+  - `[MODIFIED]` app/models/schemas.py -> Added `CoachRequest` with length/null-byte validation.
+  - `[MODIFIED]` app/models/responses.py -> Added `CoachResponse`.
+  - `[MODIFIED]` app/main.py -> Registered `coach.router`.
+  - `[MODIFIED]` frontend/vite.config.js -> Added `/coach` dev proxy route.
+  - `[MODIFIED]` frontend/src/api/client.js -> Added `runCoach()`.
+  - `[MODIFIED]` frontend/src/components/QueryInput.jsx -> Updated skill selector (`Beginner`/`Advanced`), Advanced `EXPLAIN` checkbox, and `Mode B: Coach` trigger button.
+  - `[MODIFIED]` frontend/src/pages/Workspace.jsx -> Wired `Mode B: Coach` tab and instant level-switching re-ask handler.
+  - `[MODIFIED]` CHANGELOG.md -> Prepended Mode B audit record.
+- **Verification & Testing Proof**:
+  - `.\.venv\Scripts\python.exe -m pytest -v` -> `24 passed in 2.66s` (Exit Code 0).
+  - `Push-Location frontend; npm run build; Pop-Location` -> `vite v6.4.6 building for production... built in 2.15s` (Exit Code 0).
+- **Deployment Status**: Local Only
+- **Rollback Safety**: Revert the Mode B commit (`git revert <commit>`) or remove the 5 created Mode B files and restore modified files before committing.
+
 ## [2026-12-30 18:46:15 +05:30] - Track 0 Security Hardening & Mode A Hybrid Dialect Translator
 - **Objective / User Request**: Harden application security controls (Track 0) and implement Mode A (Hybrid Dialect Translator: `sqlglot` rule-based transpilation + `parse_one()` validation + LLM fallback + `parse_one()` re-validation) as an isolated, committable step.
 - **Category**: Security | Backend | Frontend

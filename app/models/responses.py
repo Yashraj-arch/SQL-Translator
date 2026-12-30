@@ -107,6 +107,18 @@ class TranslateResponse(BaseModel):
     changes_note: str
 
 
+class CoachResponse(BaseModel):
+    """Mode B response: skill-adaptive coaching output."""
+
+    skill_level: str
+    input_kind: str
+    parsed: ParsedSQLInfo | None = None
+    explain: ExplainSummary | None = None
+    explanation: str
+    key_takeaways: list[str] = Field(default_factory=list)
+    example_sql: str | None = None
+
+
 class ErrorResponse(BaseModel):
     """Standard error payload."""
 

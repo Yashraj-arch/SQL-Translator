@@ -1,5 +1,13 @@
 import React from "react";
-import { Play, SearchCheck, Sparkles, GraduationCap, History, ArrowLeftRight } from "lucide-react";
+import {
+  Play,
+  SearchCheck,
+  Sparkles,
+  GraduationCap,
+  History,
+  ArrowLeftRight,
+  MessageSquareCode,
+} from "lucide-react";
 
 const SAMPLE_QUERIES = {
   basic: `SELECT id, email, created_at
@@ -29,6 +37,8 @@ export default function QueryInput({
   setTargetDialect,
   skillLevel,
   setSkillLevel,
+  includeExplain,
+  setIncludeExplain,
   dbUrl,
   setDbUrl,
   verifyEquivalence,
@@ -105,14 +115,13 @@ export default function QueryInput({
           </label>
 
           <label className="stack-sm" style={{ flex: "1 1 120px" }}>
-            <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>Mentor Depth</span>
+            <span style={{ fontSize: "0.75rem", color: "#94a3b8" }}>Skill Level</span>
             <select
               className="select"
               value={skillLevel}
               onChange={(e) => setSkillLevel(e.target.value)}
             >
-              <option value="primary">Primary</option>
-              <option value="normal">Normal</option>
+              <option value="beginner">Beginner</option>
               <option value="advanced">Advanced</option>
             </select>
           </label>
@@ -158,6 +167,25 @@ export default function QueryInput({
               />
               Verify result-set equivalence during Optimize (bounded read-only row diff)
             </label>
+
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "0.45rem",
+                fontSize: "0.8rem",
+                color: skillLevel === "advanced" ? "#cbd5e1" : "#64748b",
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="checkbox"
+                disabled={skillLevel !== "advanced"}
+                checked={skillLevel === "advanced" && includeExplain}
+                onChange={(e) => setIncludeExplain(e.target.checked)}
+              />
+              Include live EXPLAIN context in Mode B: Coach (Advanced only)
+            </label>
           </div>
         </div>
 
@@ -170,6 +198,16 @@ export default function QueryInput({
           >
             <ArrowLeftRight size={14} />
             {loadingMode === "translate" ? "Translating..." : "Mode A: Translate"}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-purple"
+            disabled={isBusy || !sql.trim()}
+            onClick={() => onRunLayer("coach")}
+          >
+            <MessageSquareCode size={14} />
+            {loadingMode === "coach" ? "Coaching..." : "Mode B: Coach"}
           </button>
 
           <button

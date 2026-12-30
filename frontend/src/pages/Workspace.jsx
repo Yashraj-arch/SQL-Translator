@@ -3,6 +3,7 @@ import { DatabaseZap, KeyRound, CheckCircle2, XCircle } from "lucide-react";
 import {
   verifyAuthToken,
   runTranslate,
+  runCoach,
   runExplain,
   runDiagnose,
   runOptimize,
@@ -10,6 +11,7 @@ import {
 } from "../api/client.js";
 import QueryInput from "../components/QueryInput.jsx";
 import TranslatorPanel from "../components/TranslatorPanel.jsx";
+import CoachPanel from "../components/CoachPanel.jsx";
 import ExplainPanel from "../components/ExplainPanel.jsx";
 import DiagnosePanel from "../components/DiagnosePanel.jsx";
 import OptimizePanel from "../components/OptimizePanel.jsx";
@@ -27,7 +29,8 @@ export default function Workspace() {
   const [sql, setSql] = useState(DEFAULT_SQL);
   const [dialect, setDialect] = useState("mysql");
   const [targetDialect, setTargetDialect] = useState("postgres");
-  const [skillLevel, setSkillLevel] = useState("normal");
+  const [skillLevel, setSkillLevel] = useState("beginner");
+  const [includeExplain, setIncludeExplain] = useState(false);
   const [dbUrl, setDbUrl] = useState("");
   const [verifyEquivalence, setVerifyEquivalence] = useState(false);
 
@@ -37,6 +40,7 @@ export default function Workspace() {
 
   const [results, setResults] = useState({
     translate: null,
+    coach: null,
     explain: null,
     diagnose: null,
     optimize: null,
@@ -56,10 +60,11 @@ export default function Workspace() {
     }
   };
 
-  const handleRunLayer = async (mode) => {
+  const handleRunLayer = async (mode, overrideLevel = null) => {
     setErrorMsg("");
     setLoadingMode(mode);
     setActiveTab(mode);
+    const activeSkill = overrideLevel || skillLevel;
 
     try {
       let data = null;
@@ -69,6 +74,15 @@ export default function Workspace() {
           source_dialect: dialect,
           target_dialect: targetDialect || dialect,
           allow_llm_fallback: true,
+        });
+      } else if (mode === "coach") {
+        data = await runCoach(token, {
+          prompt_or_sql: sql,
+          skill_level: activeSkill === "advanced" ? "advanced" : "beginner",
+          dialect,
+          include_ast: true,
+          include_explain: activeSkill === "advanced" && includeExplain,
+          db_url: dbUrl.trim() || null,
         });
       } else if (mode === "explain") {
         data = await runExplain(token, { sql, dialect });
@@ -90,7 +104,7 @@ export default function Workspace() {
           sql,
           dialect,
           target_dialect: targetDialect || null,
-          skill_level: skillLevel,
+          skill_level: activeSkill === "advanced" ? "advanced" : "primary",
         });
       }
 
@@ -168,6 +182,8 @@ export default function Workspace() {
           setTargetDialect={setTargetDialect}
           skillLevel={skillLevel}
           setSkillLevel={setSkillLevel}
+          includeExplain={includeExplain}
+          setIncludeExplain={setIncludeExplain}
           dbUrl={dbUrl}
           setDbUrl={setDbUrl}
           verifyEquivalence={verifyEquivalence}
@@ -183,6 +199,7 @@ export default function Workspace() {
             <div className="tabs" role="tablist">
               {[
                 { id: "translate", label: "Mode A: Translate" },
+                { id: "coach", label: "Mode B: Coach" },
                 { id: "explain", label: "1. Explain" },
                 { id: "diagnose", label: "2. Diagnose" },
                 { id: "optimize", label: "3. Optimize" },
@@ -206,6 +223,15 @@ export default function Workspace() {
             {errorMsg && <div className="error-banner">{errorMsg}</div>}
 
             {activeTab === "translate" && <TranslatorPanel data={results.translate} />}
+            {activeTab === "coach" && (
+              <CoachPanel
+                data={results.coach}
+                onSwitchLevel={(lvl) => {
+                  setSkillLevel(lvl);
+                  handleRunLayer("coach", lvl);
+                }}
+              />
+            )}
             {activeTab === "explain" && <ExplainPanel data={results.explain} />}
             {activeTab === "diagnose" && <DiagnosePanel data={results.diagnose} />}
             {activeTab === "optimize" && <OptimizePanel data={results.optimize} />}

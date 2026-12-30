@@ -95,6 +95,35 @@ class TranslateRequest(BaseModel):
         return value
 
 
+class CoachRequest(BaseModel):
+    """Mode B request payload for skill-adaptive SQL coaching."""
+
+    prompt_or_sql: str = Field(
+        ...,
+        min_length=1,
+        max_length=20000,
+        description="SQL query or plain-English SQL question.",
+    )
+    skill_level: Literal["beginner", "advanced"] = Field(default="beginner")
+    dialect: SupportedDialect = Field(default="mysql")
+    include_ast: bool = Field(default=True)
+    include_explain: bool = Field(default=False)
+    db_url: str | None = Field(default=None, max_length=512)
+
+    @field_validator("prompt_or_sql")
+    @classmethod
+    def _validate_coach_input(cls, value: str) -> str:
+        _reject_null_bytes(value)
+        if not value.strip():
+            raise ValueError("Coach input cannot be whitespace only.")
+        return value
+
+    @field_validator("db_url")
+    @classmethod
+    def _validate_coach_db_url(cls, value: str | None) -> str | None:
+        return _reject_null_bytes(value)
+
+
 class ParsedSQLInfo(BaseModel):
     """AST-extracted metadata from a SQL statement."""
 

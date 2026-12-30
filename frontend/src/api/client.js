@@ -40,6 +40,10 @@ export function runTranslate(token, payload) {
   return request("/translate", { method: "POST", token, body: payload });
 }
 
+export function runCoach(token, payload) {
+  return request("/coach", { method: "POST", token, body: payload });
+}
+
 export function runExplain(token, payload) {
   return request("/explain", { method: "POST", token, body: payload });
 }
