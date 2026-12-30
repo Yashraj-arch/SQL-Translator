@@ -2,6 +2,42 @@
 
 All notable changes to **SQL Translator (`sqltranslator`)** are recorded here chronologically (newest first) in accordance with the Mandatory Change Audit & Verification protocol.
 
+## [2026-12-30 18:46:15 +05:30] - Track 0 Security Hardening & Mode A Hybrid Dialect Translator
+- **Objective / User Request**: Harden application security controls (Track 0) and implement Mode A (Hybrid Dialect Translator: `sqlglot` rule-based transpilation + `parse_one()` validation + LLM fallback + `parse_one()` re-validation) as an isolated, committable step.
+- **Category**: Security | Backend | Frontend
+- **Summary of Changes**: Hardened runtime configuration (disabled default debug, enforced production token/CORS/debug checks, disabled `/docs` outside development), added security headers, HTTPS enforcement, sliding-window rate limiting, structured security audit logging, locked-down `/admin/*` endpoints behind `ADMIN_API_TOKEN`, added `db_url` SSRF/scheme/credential-redaction guards, bounded SQL/URL Pydantic validation, added swappable Anthropic Claude provider alongside Groq, removed hardcoded dev token from React state, and built Mode A (`/translate` API + `TranslatorPanel.jsx` + `tests/test_translator.py` + `tests/test_security.py`).
+- **Files Affected**:
+  - `[CREATED]` app/core/audit_logger.py -> Structured security event logger and bounded in-memory audit buffer.
+  - `[CREATED]` app/core/middleware.py -> `SecurityHeadersMiddleware`, `HTTPSRequiredMiddleware`, and `RateLimitMiddleware`.
+  - `[CREATED]` app/llm/anthropic_client.py -> Swappable Anthropic Claude `LLMProvider` implementation over HTTPS.
+  - `[CREATED]` app/api/admin.py -> Locked-down `/admin/security-events` and `/admin/config-status` endpoints.
+  - `[CREATED]` app/agent/prompts/translate_prompt.py -> Prompt template for Mode A LLM fallback translation.
+  - `[CREATED]` app/agent/nodes/translate_node.py -> Hybrid `sqlglot` -> `parse_one` -> LLM fallback -> `parse_one` orchestrator.
+  - `[CREATED]` app/api/translate.py -> Protected `POST /translate` endpoint.
+  - `[CREATED]` frontend/src/components/TranslatorPanel.jsx -> Mode A UI panel showing engine used, `parse_one` validation badge, translated SQL, and change notes.
+  - `[CREATED]` tests/test_security.py -> Security tests for prod guardrails, security headers, HTTPS, rate limiting, admin lock-down, SSRF, and secret redaction.
+  - `[CREATED]` tests/test_translator.py -> Unit and API tests for `sqlglot` translation, LLM fallback, and invalid-syntax rejection.
+  - `[MODIFIED]` app/config.py -> Disabled default debug, added HTTPS/rate-limit/DB-SSRF/Anthropic settings and `validate_runtime_security()`.
+  - `[MODIFIED]` app/core/exceptions.py -> Added `UnsafeDatabaseURLError`.
+  - `[MODIFIED]` app/core/security.py -> Added security event logging and separate `verify_admin_token` dependency.
+  - `[MODIFIED]` app/db/connection.py -> Added `validate_db_url()`, `redact_db_secrets()`, and `apply_session_timeout()`.
+  - `[MODIFIED]` app/llm/groq_client.py -> Updated `get_llm_provider()` factory to route Groq or Anthropic.
+  - `[MODIFIED]` app/models/schemas.py -> Added `max_length` caps, null-byte rejection, and `TranslateRequest`.
+  - `[MODIFIED]` app/models/responses.py -> Added `TranslateResponse`.
+  - `[MODIFIED]` app/sql/dialect.py -> Added `validate_sql_syntax()` (`parse_one`) and `transpile_and_validate()`.
+  - `[MODIFIED]` app/main.py -> Registered security middleware, restricted CORS, disabled prod `/docs`, mounted `admin` and `translate` routers, and applied custom settings overrides cleanly.
+  - `[MODIFIED]` .env.example -> Updated defaults (`DEBUG=false`, `ADMIN_API_TOKEN`, `LLM_PROVIDER`, rate limit, and DB security settings).
+  - `[MODIFIED]` frontend/vite.config.js -> Added `/translate` and `/admin` dev proxy routes.
+  - `[MODIFIED]` frontend/src/api/client.js -> Added `runTranslate()`.
+  - `[MODIFIED]` frontend/src/components/QueryInput.jsx -> Added `Mode A: Translate` trigger button.
+  - `[MODIFIED]` frontend/src/pages/Workspace.jsx -> Removed hardcoded default token and wired `Mode A: Translate` tab.
+  - `[MODIFIED]` CHANGELOG.md -> Prepended Track 0 and Mode A audit record.
+- **Verification & Testing Proof**:
+  - `.\.venv\Scripts\python.exe -m pytest -v` -> `21 passed in 2.95s` (Exit Code 0).
+  - `Push-Location frontend; npm run build; Pop-Location` -> `vite v6.4.6 building for production... built in 4.48s` (Exit Code 0).
+- **Deployment Status**: Local Only
+- **Rollback Safety**: `git checkout -- .` and remove the newly created Track 0 / Mode A files, or revert the commit once pushed.
+
 ## [2026-12-09 18:03:04 +05:30] - Build Phase 2 React Frontend, Docker Setup & Documentation
 - **Objective / User Request**: Implement Phase 2 of `sqltranslator` (split-pane React + Vite workbench UI, `Dockerfile`, `docker-compose.yml`, and `README.md`) and record all changes in `CHANGELOG.md`.
 - **Category**: Frontend | DevOps/Deployment

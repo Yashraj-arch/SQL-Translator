@@ -36,6 +36,10 @@ export function verifyAuthToken(token) {
   return request("/auth/verify", { token });
 }
 
+export function runTranslate(token, payload) {
+  return request("/translate", { method: "POST", token, body: payload });
+}
+
 export function runExplain(token, payload) {
   return request("/explain", { method: "POST", token, body: payload });
 }

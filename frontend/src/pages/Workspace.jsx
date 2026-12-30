@@ -2,12 +2,14 @@ import React, { useState } from "react";
 import { DatabaseZap, KeyRound, CheckCircle2, XCircle } from "lucide-react";
 import {
   verifyAuthToken,
+  runTranslate,
   runExplain,
   runDiagnose,
   runOptimize,
   runLevelUp,
 } from "../api/client.js";
 import QueryInput from "../components/QueryInput.jsx";
+import TranslatorPanel from "../components/TranslatorPanel.jsx";
 import ExplainPanel from "../components/ExplainPanel.jsx";
 import DiagnosePanel from "../components/DiagnosePanel.jsx";
 import OptimizePanel from "../components/OptimizePanel.jsx";
@@ -19,7 +21,7 @@ WHERE LOWER(u.email) = 'alice@example.com'
 ORDER BY u.created_at DESC;`;
 
 export default function Workspace() {
-  const [token, setToken] = useState("dev-sql-translator-token");
+  const [token, setToken] = useState("");
   const [authStatus, setAuthStatus] = useState(null);
 
   const [sql, setSql] = useState(DEFAULT_SQL);
@@ -29,11 +31,12 @@ export default function Workspace() {
   const [dbUrl, setDbUrl] = useState("");
   const [verifyEquivalence, setVerifyEquivalence] = useState(false);
 
-  const [activeTab, setActiveTab] = useState("explain");
+  const [activeTab, setActiveTab] = useState("translate");
   const [loadingMode, setLoadingMode] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
 
   const [results, setResults] = useState({
+    translate: null,
     explain: null,
     diagnose: null,
     optimize: null,
@@ -60,7 +63,14 @@ export default function Workspace() {
 
     try {
       let data = null;
-      if (mode === "explain") {
+      if (mode === "translate") {
+        data = await runTranslate(token, {
+          sql,
+          source_dialect: dialect,
+          target_dialect: targetDialect || dialect,
+          allow_llm_fallback: true,
+        });
+      } else if (mode === "explain") {
         data = await runExplain(token, { sql, dialect });
       } else if (mode === "diagnose") {
         data = await runDiagnose(token, {
@@ -172,6 +182,7 @@ export default function Workspace() {
           <div className="panel-header">
             <div className="tabs" role="tablist">
               {[
+                { id: "translate", label: "Mode A: Translate" },
                 { id: "explain", label: "1. Explain" },
                 { id: "diagnose", label: "2. Diagnose" },
                 { id: "optimize", label: "3. Optimize" },
@@ -194,6 +205,7 @@ export default function Workspace() {
           <div className="panel-body">
             {errorMsg && <div className="error-banner">{errorMsg}</div>}
 
+            {activeTab === "translate" && <TranslatorPanel data={results.translate} />}
             {activeTab === "explain" && <ExplainPanel data={results.explain} />}
             {activeTab === "diagnose" && <DiagnosePanel data={results.diagnose} />}
             {activeTab === "optimize" && <OptimizePanel data={results.optimize} />}

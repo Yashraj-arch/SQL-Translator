@@ -1,10 +1,11 @@
-"""Groq LLM provider implementation via LangChain ChatGroq."""
+"""Groq LLM provider and swappable provider factory."""
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_groq import ChatGroq
 
 from app.config import Settings, get_settings
 from app.core.exceptions import LLMProviderError
+from app.llm.anthropic_client import AnthropicLLMProvider
 from app.llm.provider import LLMProvider
 
 
@@ -48,5 +49,8 @@ class GroqLLMProvider(LLMProvider):
 
 
 def get_llm_provider(settings: Settings | None = None) -> LLMProvider:
-    """Factory returning the configured LLM provider."""
-    return GroqLLMProvider(settings=settings)
+    """Factory returning the configured LLM provider (Groq or Anthropic)."""
+    cfg = settings or get_settings()
+    if cfg.llm_provider == "anthropic":
+        return AnthropicLLMProvider(settings=cfg)
+    return GroqLLMProvider(settings=cfg)

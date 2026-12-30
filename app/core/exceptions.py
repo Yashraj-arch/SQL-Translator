@@ -31,6 +31,12 @@ class DatabaseConnectionError(SQLMentorError):
     status_code = 502
 
 
+class UnsafeDatabaseURLError(SQLMentorError):
+    """Raised when a client-supplied database URL fails scheme or SSRF validation."""
+
+    status_code = 400
+
+
 class LLMProviderError(SQLMentorError):
     """Raised when the LLM provider is misconfigured or fails to respond."""
 

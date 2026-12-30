@@ -4,29 +4,47 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import auth, diagnose, explain, levelup, optimize
-from app.config import get_settings
+from app.api import admin, auth, diagnose, explain, levelup, optimize, translate
+from app.config import Settings, get_settings
 from app.core.exceptions import SQLMentorError
+from app.core.middleware import (
+    HTTPSRequiredMiddleware,
+    RateLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
+from app.dependencies import get_app_settings
 from app.models.responses import ErrorResponse, HealthResponse
 
 
-def create_app() -> FastAPI:
-    """Construct and configure the FastAPI application."""
-    settings = get_settings()
+def create_app(custom_settings: Settings | None = None) -> FastAPI:
+    """Construct and configure the FastAPI application with security middleware."""
+    settings = custom_settings or get_settings()
+    settings.validate_runtime_security()
 
+    expose_docs = settings.app_env == "development"
     application = FastAPI(
         title=settings.app_name,
-        version="0.1.0",
-        description="SQL-focused AI mentor, EXPLAIN analyzer, optimizer, and dialect translator.",
+        version="0.2.0",
+        description="SQL-focused AI mentor, dialect translator, and read-only DB assistant.",
+        docs_url="/docs" if expose_docs else None,
+        redoc_url="/redoc" if expose_docs else None,
+        openapi_url="/openapi.json" if expose_docs else None,
     )
+
+    if custom_settings is not None:
+        application.dependency_overrides[get_settings] = lambda: custom_settings
+        application.dependency_overrides[get_app_settings] = lambda: custom_settings
 
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
     )
+    application.add_middleware(SecurityHeadersMiddleware, settings=settings)
+    application.add_middleware(HTTPSRequiredMiddleware, settings=settings)
+    application.add_middleware(RateLimitMiddleware, settings=settings)
 
     @application.exception_handler(SQLMentorError)
     async def handle_domain_error(_: Request, exc: SQLMentorError) -> JSONResponse:
@@ -42,6 +60,8 @@ def create_app() -> FastAPI:
         )
 
     application.include_router(auth.router)
+    application.include_router(admin.router)
+    application.include_router(translate.router)
     application.include_router(explain.router)
     application.include_router(diagnose.router)
     application.include_router(optimize.router)

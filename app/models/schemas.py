@@ -1,17 +1,32 @@
 """Input request schemas and shared domain models."""
 
 from typing import Any, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 SupportedDialect = Literal["mysql", "postgres", "sqlite", "tsql", "snowflake", "bigquery"]
 
 
+def _reject_null_bytes(value: str | None) -> str | None:
+    if value is not None and "\x00" in value:
+        raise ValueError("Null bytes are not permitted in input.")
+    return value
+
+
 class QueryRequest(BaseModel):
     """Base SQL query request payload."""
 
-    sql: str = Field(..., min_length=1, description="SQL query to analyze.")
+    sql: str = Field(..., min_length=1, max_length=20000, description="SQL query to analyze.")
     dialect: SupportedDialect = Field(default="mysql", description="Source SQL dialect.")
+
+    @field_validator("sql")
+    @classmethod
+    def _validate_sql(cls, value: str) -> str:
+        _reject_null_bytes(value)
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("SQL query cannot be whitespace only.")
+        return value
 
 
 class DiagnoseRequest(QueryRequest):
@@ -19,8 +34,14 @@ class DiagnoseRequest(QueryRequest):
 
     db_url: str | None = Field(
         default=None,
+        max_length=512,
         description="Optional SQLAlchemy database URL overriding server default.",
     )
+
+    @field_validator("db_url")
+    @classmethod
+    def _validate_db_url(cls, value: str | None) -> str | None:
+        return _reject_null_bytes(value)
 
 
 class OptimizeRequest(DiagnoseRequest):
@@ -54,7 +75,24 @@ class LevelUpRequest(QueryRequest):
 class TokenVerifyRequest(BaseModel):
     """Optional token validation request."""
 
-    token: str = Field(..., min_length=1)
+    token: str = Field(..., min_length=1, max_length=256)
+
+
+class TranslateRequest(BaseModel):
+    """Mode A request payload for hybrid SQL dialect translation."""
+
+    sql: str = Field(..., min_length=1, max_length=20000, description="Source SQL statement.")
+    source_dialect: SupportedDialect = Field(default="mysql")
+    target_dialect: SupportedDialect = Field(default="postgres")
+    allow_llm_fallback: bool = Field(default=True)
+
+    @field_validator("sql")
+    @classmethod
+    def _validate_translate_sql(cls, value: str) -> str:
+        _reject_null_bytes(value)
+        if not value.strip():
+            raise ValueError("SQL query cannot be whitespace only.")
+        return value
 
 
 class ParsedSQLInfo(BaseModel):

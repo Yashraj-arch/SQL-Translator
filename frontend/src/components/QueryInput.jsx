@@ -1,5 +1,5 @@
 import React from "react";
-import { Play, SearchCheck, Sparkles, GraduationCap, History } from "lucide-react";
+import { Play, SearchCheck, Sparkles, GraduationCap, History, ArrowLeftRight } from "lucide-react";
 
 const SAMPLE_QUERIES = {
   basic: `SELECT id, email, created_at
@@ -165,6 +165,16 @@ export default function QueryInput({
           <button
             type="button"
             className="btn btn-primary"
+            disabled={isBusy || !sql.trim()}
+            onClick={() => onRunLayer("translate")}
+          >
+            <ArrowLeftRight size={14} />
+            {loadingMode === "translate" ? "Translating..." : "Mode A: Translate"}
+          </button>
+
+          <button
+            type="button"
+            className="btn"
             disabled={isBusy || !sql.trim()}
             onClick={() => onRunLayer("explain")}
           >

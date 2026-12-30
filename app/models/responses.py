@@ -95,6 +95,18 @@ class AuthVerifyResponse(BaseModel):
     token_prefix: str
 
 
+class TranslateResponse(BaseModel):
+    """Mode A response: hybrid dialect translation output."""
+
+    original_sql: str
+    translated_sql: str
+    source_dialect: str
+    target_dialect: str
+    engine_used: str
+    validated: bool
+    changes_note: str
+
+
 class ErrorResponse(BaseModel):
     """Standard error payload."""
 
